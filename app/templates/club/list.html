@@ -1,0 +1,189 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container content-wrapper">
+    <h1 class="page-title">Компьютерные клубы</h1>
+
+    <!-- Форма поиска и фильтров -->
+    <div class="card" style="margin-bottom: 2rem; background: rgba(15,20,40,0.9);">
+        <div class="card-body">
+            <form method="GET" action="{{ url_for('club.clubs_list') }}" id="searchForm">
+                <!-- Поиск -->
+                <div class="form-group" style="margin-bottom: 1.5rem;">
+                    <label for="search" style="color: #00ff41; margin-bottom: 0.5rem; display: block;">
+                        Поиск по названию или адресу
+                    </label>
+                    <input type="text" 
+                           name="search" 
+                           id="search" 
+                           class="form-control" 
+                           placeholder="Введите название клуба или адрес..."
+                           value="{{ search_query }}">
+                </div>
+
+                <div class="row" style="margin: 0 -10px;">
+                    <!-- Фильтр по рейтингу -->
+                    <div class="col-md-3" style="padding: 0 10px; margin-bottom: 1rem;">
+                        <div class="form-group">
+                            <label for="min_rating" style="color: #00ff41; margin-bottom: 0.5rem; display: block;">
+                                Минимальный рейтинг
+                            </label>
+                            <select name="min_rating" id="min_rating" class="form-control">
+                                <option value="">Любой</option>
+                                <option value="4.5" {% if min_rating == 4.5 %}selected{% endif %}>4.5+</option>
+                                <option value="4.0" {% if min_rating == 4.0 %}selected{% endif %}>4.0+</option>
+                                <option value="3.5" {% if min_rating == 3.5 %}selected{% endif %}>3.5+</option>
+                                <option value="3.0" {% if min_rating == 3.0 %}selected{% endif %}>3.0+</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Фильтр по цене -->
+                    <div class="col-md-3" style="padding: 0 10px; margin-bottom: 1rem;">
+                        <div class="form-group">
+                            <label for="max_price" style="color: #00ff41; margin-bottom: 0.5rem; display: block;">
+                                Максимальная цена (₽/час)
+                            </label>
+                            <input type="number" 
+                                   name="max_price" 
+                                   id="max_price" 
+                                   class="form-control" 
+                                   placeholder="Например: 200"
+                                   value="{{ max_price if max_price else '' }}"
+                                   min="0" step="10">
+                        </div>
+                    </div>
+
+                    <!-- Фильтр по наличию свободных ПК -->
+                    <div class="col-md-3" style="padding: 0 10px; margin-bottom: 1rem;">
+                        <div class="form-group">
+                            <label for="has_free_pcs" style="color: #00ff41; margin-bottom: 0.5rem; display: block;">
+                                Только со свободными ПК
+                            </label>
+                            <div style="display: flex; align-items: center; padding-top: 0.5rem;">
+                                <input type="checkbox" 
+                                       name="has_free_pcs" 
+                                       id="has_free_pcs" 
+                                       value="1"
+                                       {% if has_free_pcs %}checked{% endif %}
+                                       style="width: 20px; height: 20px; margin-right: 0.5rem;">
+                                <label for="has_free_pcs" style="margin: 0; color: #e0ff33; cursor: pointer;">
+                                    Показать только клубы со свободными ПК
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Сортировка -->
+                    <div class="col-md-3" style="padding: 0 10px; margin-bottom: 1rem;">
+                        <div class="form-group">
+                            <label for="sort" style="color: #00ff41; margin-bottom: 0.5rem; display: block;">
+                                Сортировка
+                            </label>
+                            <select name="sort" id="sort" class="form-control">
+                                <option value="rating" {% if sort_by == 'rating' %}selected{% endif %}>По рейтингу</option>
+                                <option value="price" {% if sort_by == 'price' %}selected{% endif %}>По цене (дешевле)</option>
+                                <option value="name" {% if sort_by == 'name' %}selected{% endif %}>По названию</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <div style="display: flex; gap: 1rem; margin-top: 1.5rem; justify-content: center;">
+                    <button type="submit" class="btn btn-success btn-lg">
+                        Применить фильтры
+                    </button>
+                    <a href="{{ url_for('club.clubs_list') }}" class="btn btn-secondary btn-lg">
+                        Сбросить
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Результаты поиска -->
+    {% if search_query or min_rating or max_price or has_free_pcs %}
+    <div style="margin-bottom: 1.5rem; padding: 1rem; background: rgba(0,255,65,0.1); border-radius: 10px; border: 1px solid #00ff41;">
+        <p style="color: #00ff41; margin: 0;">
+            Найдено клубов: <strong>{{ clubs|length }}</strong>
+            {% if search_query %}
+                | Поиск: "<strong>{{ search_query }}</strong>"
+            {% endif %}
+        </p>
+    </div>
+    {% endif %}
+
+    <div class="row">
+        {% for club in clubs %}
+        <div class="col-md-4 mb-4">
+            <div class="card bg-dark text-white">
+                {% if club.image %}
+                <div style="width: 100%; height: 200px; overflow: hidden; border-radius: 10px 10px 0 0; background: rgba(15,20,40,0.5);">
+                    <img src="{{ url_for('uploaded_file', filename=club.image) }}" 
+                         alt="{{ club.name }}" 
+                         style="width: 100%; height: 100%; object-fit: cover;">
+                </div>
+                {% else %}
+                <div style="width: 100%; height: 200px; background: linear-gradient(135deg, rgba(0,255,65,0.1) 0%, rgba(15,20,40,0.5) 100%); display: flex; align-items: center; justify-content: center; border-radius: 10px 10px 0 0;">
+                    <span style="color: #00ff41; font-size: 3rem;">🎮</span>
+                </div>
+                {% endif %}
+                <div class="card-body">
+                    <h5 class="card-title">{{ club.name }}</h5>
+                    <p class="card-text">{{ club.address }}</p>
+                    
+                    <!-- Информация о ценах и доступности -->
+                    <div style="margin: 1rem 0; padding: 0.75rem; background: rgba(0,255,65,0.05); border-radius: 8px; border-left: 3px solid #00ff41;">
+                        {% if club.min_price %}
+                            <p style="margin: 0; color: #e0ff33; font-size: 0.9rem;">
+                                Цена: 
+                                {% if club.min_price == club.max_price %}
+                                    <strong style="color: #00ff41;">{{ club.min_price|round(0) }} ₽/час</strong>
+                                {% else %}
+                                    <strong style="color: #00ff41;">{{ club.min_price|round(0) }} - {{ club.max_price|round(0) }} ₽/час</strong>
+                                {% endif %}
+                            </p>
+                        {% endif %}
+                        <p style="margin: 0.5rem 0 0 0; color: #888; font-size: 0.85rem;">
+                            {% if club.has_free_pcs %}
+                                <span style="color: #00ff41;">
+                                    ✓ Свободных ПК: <strong>{{ club.free_pcs_count }}</strong>
+                                </span>
+                            {% else %}
+                                <span style="color: #ff0000;">✗ Нет свободных ПК</span>
+                            {% endif %}
+                        </p>
+                    </div>
+                    
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin: 1.5rem 0; flex-wrap: wrap; gap: 1rem;">
+                        <div style="display: flex; align-items: center; gap: 0.5rem; flex: 1; min-width: 150px;">
+                            {% if club.avg_rating %}
+                                <div style="display: flex; align-items: center; gap: 0.5rem; background: rgba(255,215,0,0.1); padding: 0.5rem 1rem; border-radius: 20px; border: 1px solid rgba(255,215,0,0.3);">
+                                    <span style="color: #ffd700; font-size: 1.3rem; font-weight: bold; text-shadow: 0 0 10px rgba(255,215,0,0.5);">★</span>
+                                    <span style="color: #00ff41; font-size: 1.2rem; font-weight: bold;">
+                                        {{ "%.1f"|format(club.avg_rating) }}
+                                    </span>
+                                    <span style="color: #888; font-size: 0.85rem;">
+                                        /5 ({{ club.ratings_count }})
+                                    </span>
+                                </div>
+                            {% else %}
+                                <div style="display: flex; align-items: center; gap: 0.5rem; background: rgba(128,128,128,0.1); padding: 0.5rem 1rem; border-radius: 20px; border: 1px solid rgba(128,128,128,0.3);">
+                                    <span style="color: #888; font-size: 0.9rem;">⭐ Нет оценок</span>
+                                </div>
+                            {% endif %}
+                        </div>
+                        <a href="{{ url_for('club.club_detail', club_id=club.id) }}" class="btn btn-outline-success" style="white-space: nowrap;">
+                            Перейти →
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% else %}
+        <div style="text-align: center; padding: 3rem;">
+            <p style="font-size: 1.2rem; color: #888;">Пока нет ни одного клуба. Будь первым!</p>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

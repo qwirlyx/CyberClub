@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container content-wrapper">
+    <h1 class="page-title">Подписки для владельцев клубов</h1>
+    
+    {% if active_subscription %}
+    <div class="card" style="margin-bottom: 2rem; border-color: #00ff41; background: rgba(0,255,65,0.1);">
+        <div class="card-body">
+            <h3 style="color: #00ff41; margin-bottom: 1rem;">
+                ✅ У вас активна подписка: <strong>{{ active_subscription.subscription.name }}</strong>
+            </h3>
+            <p style="color: #e0ff33; margin-bottom: 0.5rem;">
+                <strong>Дата начала:</strong> {{ active_subscription.start_date.strftime('%d.%m.%Y %H:%M') }}
+            </p>
+            <p style="color: #e0ff33; margin-bottom: 0.5rem;">
+                <strong>Дата окончания:</strong> {{ active_subscription.end_date.strftime('%d.%m.%Y %H:%M') }}
+            </p>
+            <p style="color: #e0ff33; margin: 0;">
+                <strong>Осталось дней:</strong> 
+                <span style="color: #00ff41; font-weight: bold;">
+                    {{ ((active_subscription.end_date - now).days) if (active_subscription.end_date - now).days > 0 else 0 }}
+                </span>
+            </p>
+        </div>
+    </div>
+    {% else %}
+    <div class="card" style="margin-bottom: 2rem; border-color: #ff0000; background: rgba(255,0,0,0.1);">
+        <div class="card-body">
+            <h3 style="color: #ff0000; margin: 0;">
+                У вас нет активной подписки. Для создания клубов необходимо приобрести подписку.
+            </h3>
+        </div>
+    </div>
+    {% endif %}
+    
+    <div class="row">
+        {% for subscription in subscriptions %}
+        <div class="col-md-4 mb-4">
+            <div class="card" style="height: 100%; {% if active_subscription and active_subscription.subscription_id == subscription.id %}border-color: #00ff41; background: rgba(0,255,65,0.1);{% endif %}">
+                <div class="card-body" style="display: flex; flex-direction: column;">
+                    <h3 class="card-title" style="color: #00ff41; margin-bottom: 1rem;">
+                        {{ subscription.name }}
+                    </h3>
+                    
+                    {% if subscription.description %}
+                    <p class="card-text" style="flex-grow: 1; margin-bottom: 1rem;">
+                        {{ subscription.description }}
+                    </p>
+                    {% endif %}
+                    
+                    <div style="margin-bottom: 1.5rem;">
+                        <p style="color: #e0ff33; margin-bottom: 0.5rem;">
+                            <strong>💰 Цена:</strong> 
+                            <span style="color: #00ff41; font-size: 1.5rem; font-weight: bold;">
+                                {{ "%.0f"|format(subscription.price) }} ₽
+                            </span>
+                        </p>
+                        <p style="color: #e0ff33; margin-bottom: 0.5rem;">
+                            <strong>⏱️ Длительность:</strong> 
+                            <span style="color: #00ff41;">
+                                {{ subscription.duration_days }} дней
+                            </span>
+                        </p>
+                        <p style="color: #e0ff33; margin: 0;">
+                            <strong>🏢 Максимум клубов:</strong> 
+                            <span style="color: #00ff41;">
+                                {{ subscription.max_clubs }}
+                            </span>
+                        </p>
+                    </div>
+                    
+                    {% if active_subscription and active_subscription.subscription_id == subscription.id %}
+                    <button class="btn btn-success" disabled style="margin-top: auto;">
+                        ✅ Активна
+                    </button>
+                    {% else %}
+                    <form method="POST" action="{{ url_for('main.activate_subscription', subscription_id=subscription.id) }}" style="margin-top: auto;">
+                        <button type="submit" class="btn btn-success btn-lg" style="width: 100%;">
+                            Активировать подписку
+                        </button>
+                    </form>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        {% else %}
+        <div class="col-md-12">
+            <div class="card">
+                <div class="card-body text-center">
+                    <p style="color: #888; font-size: 1.2rem;">
+                        Пока нет доступных подписок. Обратитесь к администратору.
+                    </p>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    
+    {% if current_user.role == 'club_owner' %}
+    <div style="text-align: center; margin-top: 2rem;">
+        <a href="{{ url_for('main.owner_dashboard') }}" class="btn btn-outline-success btn-lg">
+            ← Вернуться в панель управления
+        </a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+

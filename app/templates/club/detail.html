@@ -1,0 +1,342 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container content-wrapper">
+    <h1 class="page-title">{{ club.name }}</h1>
+    
+    <!-- Информация о клубе с картой -->
+    <div class="card" style="margin-bottom: 2rem;">
+        <div class="card-body">
+            <!-- Изображение клуба -->
+            {% if club.image %}
+            <div style="width: 100%; max-height: 400px; overflow: hidden; border-radius: 10px; margin-bottom: 2rem; border: 2px solid #00ff41; box-shadow: 0 0 20px rgba(0,255,65,0.3);">
+                <img src="{{ url_for('uploaded_file', filename=club.image) }}" 
+                     alt="{{ club.name }}" 
+                     style="width: 100%; height: auto; object-fit: cover; display: block;">
+            </div>
+            {% else %}
+            <div style="width: 100%; height: 300px; background: linear-gradient(135deg, rgba(0,255,65,0.1) 0%, rgba(15,20,40,0.5) 100%); display: flex; align-items: center; justify-content: center; border-radius: 10px; margin-bottom: 2rem; border: 2px solid #00ff41; box-shadow: 0 0 20px rgba(0,255,65,0.3);">
+                <span style="color: #00ff41; font-size: 5rem;">🎮</span>
+            </div>
+            {% endif %}
+            
+            <p style="margin-bottom: 1.5rem;">
+                <strong style="color: #00ff41;">Адрес:</strong> 
+                <span style="color: #e0ff33;">{{ club.address }}</span>
+                {% if club.lat and club.lng %}
+                <br><small style="color: #888; font-size: 0.85rem;">Координаты: {{ club.lat }}, {{ club.lng }}</small>
+                {% endif %}
+            </p>
+            
+            <!-- Карта Яндекс.Карт -->
+            {% if club.lat and club.lng %}
+            <div id="map" style="width: 100%; height: 400px; border-radius: 10px; overflow: hidden; margin-top: 1rem; border: 2px solid #00ff41; box-shadow: 0 0 20px rgba(0,255,65,0.3); background: rgba(15,20,40,0.5); position: relative;">
+                <div id="map-loading" style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); color: #00ff41; text-align: center; z-index: 1000;">
+                    <div style="font-size: 1.2rem; margin-bottom: 1rem;">🗺️ Загрузка карты...</div>
+                    <div style="width: 40px; height: 40px; border: 3px solid rgba(0,255,65,0.3); border-top-color: #00ff41; border-radius: 50%; animation: spin 1s linear infinite; margin: 0 auto;"></div>
+                </div>
+            </div>
+            <style>
+                @keyframes spin {
+                    to { transform: rotate(360deg); }
+                }
+            </style>
+            
+            <script>
+                (function() {
+                    // Переменные для карты
+                    var mapLat = parseFloat({{ club.lat }});
+                    var mapLng = parseFloat({{ club.lng }});
+                    var mapClubName = {{ club.name|tojson }};
+                    var mapClubAddress = {{ club.address|tojson }};
+                    
+                    console.log('Координаты клуба:', mapLat, mapLng);
+                    console.log('Название клуба:', mapClubName);
+                    
+                    // Проверка валидности координат
+                    if (isNaN(mapLat) || isNaN(mapLng)) {
+                        console.error('Ошибка: Неверные координаты', mapLat, mapLng);
+                        var loadingEl = document.getElementById('map-loading');
+                        if (loadingEl) {
+                            loadingEl.style.display = 'none';
+                        }
+                        document.getElementById('map').innerHTML = '<div style="padding: 2rem; text-align: center; color: #ff0000; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);">Ошибка: Неверные координаты (lat: ' + mapLat + ', lng: ' + mapLng + ')</div>';
+                        return;
+                    }
+                    
+                    // Функция инициализации карты
+                    function initYandexMap() {
+                        try {
+                            console.log('Инициализация карты с координатами:', mapLat, mapLng);
+                            
+                            // Скрываем индикатор загрузки
+                            var loadingEl = document.getElementById('map-loading');
+                            if (loadingEl) {
+                                loadingEl.style.display = 'none';
+                            }
+                            
+                            // Создаем карту
+                            var myMap = new ymaps.Map("map", {
+                                center: [mapLat, mapLng], // [широта, долгота]
+                                zoom: 16,
+                                controls: ['zoomControl', 'fullscreenControl', 'typeSelector']
+                            });
+                            
+                            console.log('Карта создана успешно');
+                            
+                            // Создаем метку с более подробной информацией
+                            var placemark = new ymaps.Placemark([mapLat, mapLng], {
+                                balloonContentHeader: '<div style="color: #00cc33; font-weight: bold; font-size: 16px; margin-bottom: 10px;">' + 
+                                                      '<span style="color: #00cc33;">🎮</span> ' + mapClubName + 
+                                                      '</div>',
+                                balloonContentBody: '<div style="margin: 10px 0; padding: 10px; border-radius: 5px;">' +
+                                                    '<strong style="color: #555;">Адрес:</strong><br>' +
+                                                    '<span style="color: #555;">' + mapClubAddress + '</span>' +
+                                                    '</div>',
+                                balloonContentFooter: '<div style="margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(0,255,65,0.3);">' +
+                                                      '<a href="https://yandex.ru/maps/?pt=' + mapLng + ',' + mapLat + '&z=16" target="_blank" ' +
+                                                      'style="color: #ff0000; text-decoration: none; font-weight: bold;">' +
+                                                      '🗺️ Открыть в Яндекс.Картах</a>' +
+                                                      '</div>',
+                                hintContent: mapClubName
+                            }, {
+                                preset: 'islands#greenDotIcon',
+                                iconColor: '#00ff41'
+                            });
+                            
+                            myMap.geoObjects.add(placemark);
+                            console.log('Метка добавлена на карту');
+                            
+                            // Открываем балун при загрузке
+                            setTimeout(function() {
+                                try {
+                                    placemark.balloon.open();
+                                } catch (e) {
+                                    console.log('Не удалось открыть балун:', e);
+                                }
+                            }, 500);
+                        } catch (error) {
+                            console.error('Ошибка при создании карты:', error);
+                            var loadingEl = document.getElementById('map-loading');
+                            if (loadingEl) {
+                                loadingEl.style.display = 'none';
+                            }
+                            document.getElementById('map').innerHTML = '<div style="padding: 2rem; text-align: center; color: #ff0000; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);">Ошибка загрузки карты: ' + error.message + '<br>Проверьте консоль браузера (F12) для подробностей.</div>';
+                        }
+                    }
+                    
+                    // Загружаем API Яндекс.Карт
+                    function loadYandexMaps() {
+                        // Если API уже загружен
+                        if (typeof ymaps !== 'undefined') {
+                            console.log('API Яндекс.Карт уже загружен');
+                            ymaps.ready(initYandexMap);
+                            return;
+                        }
+                        
+                        console.log('Загрузка API Яндекс.Карт...');
+                        
+                        // Создаем скрипт для загрузки API
+                        var script = document.createElement('script');
+                        script.src = 'https://api-maps.yandex.ru/2.1/?lang=ru_RU';
+                        script.type = 'text/javascript';
+                        script.async = true;
+                        
+                        // Обработка успешной загрузки
+                        script.onload = function() {
+                            console.log('Скрипт Яндекс.Карт загружен');
+                            if (typeof ymaps !== 'undefined') {
+                                ymaps.ready(initYandexMap);
+                            } else {
+                                // Ждем еще немного
+                                var checkInterval = setInterval(function() {
+                                    if (typeof ymaps !== 'undefined') {
+                                        clearInterval(checkInterval);
+                                        ymaps.ready(initYandexMap);
+                                    }
+                                }, 100);
+                                
+                                setTimeout(function() {
+                                    clearInterval(checkInterval);
+                                    if (typeof ymaps === 'undefined') {
+                                        throw new Error('API не загрузился после загрузки скрипта');
+                                    }
+                                }, 5000);
+                            }
+                        };
+                        
+                        // Обработка ошибки загрузки скрипта
+                        script.onerror = function() {
+                            console.error('Ошибка загрузки скрипта Яндекс.Карт');
+                            var loadingEl = document.getElementById('map-loading');
+                            if (loadingEl) {
+                                loadingEl.style.display = 'none';
+                            }
+                            document.getElementById('map').innerHTML = '<div style="padding: 2rem; text-align: center; color: #ff0000; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);">Не удалось загрузить API Яндекс.Карт. Проверьте подключение к интернету.</div>';
+                        };
+                        
+                        // Добавляем скрипт в документ
+                        document.head.appendChild(script);
+                    }
+                    
+                    // Запускаем загрузку
+                    if (document.readyState === 'loading') {
+                        document.addEventListener('DOMContentLoaded', loadYandexMaps);
+                    } else {
+                        loadYandexMaps();
+                    }
+                })();
+            </script>
+            {% else %}
+            <div style="padding: 2rem; text-align: center; background: rgba(128,128,128,0.1); border-radius: 10px; border: 2px dashed #888; margin-top: 1rem;">
+                <p style="color: #888; margin: 0;">
+                    🗺️ Карта недоступна. Координаты клуба не указаны.
+                </p>
+                {% if current_user.is_authenticated and club.owner_id == current_user.id %}
+                <p style="color: #888; margin-top: 0.5rem; font-size: 0.9rem;">
+                    Вы можете добавить координаты при редактировании клуба.
+                </p>
+                {% endif %}
+            </div>
+            {% endif %}
+            
+            {% if club.description %}
+            <div style="margin-top: 1.5rem; padding-top: 1.5rem; border-top: 1px solid rgba(0,255,65,0.2);">
+                <p style="color: #e0ff33; margin: 0;">{{ club.description }}</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; flex-wrap: wrap; gap: 1rem;">
+        <h3>Компьютеры ({{ pcs|length }})</h3>
+        {% if current_user.is_authenticated and club.owner_id == current_user.id %}
+            <a href="{{ url_for('main.owner_dashboard') }}" class="btn btn-outline-info">Панель управления</a>
+        {% endif %}
+    </div>
+
+    <div class="row">
+        {% for pc in pcs %}
+        <div class="col-md-4 mb-4">
+            <div class="card bg-dark text-white">
+                <div class="card-body">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+                        <h5 style="margin: 0;">ПК №{{ pc.number }}</h5>
+                        {% if pc.active_bookings|length > 0 %}
+                            <span style="background: rgba(255,0,0,0.3); color: #ff0000; padding: 4px 12px; border-radius: 20px; font-size: 0.8rem; border: 1px solid #ff0000;">
+                                Занят
+                            </span>
+                        {% else %}
+                            <span style="background: rgba(0,255,65,0.3); color: #00ff41; padding: 4px 12px; border-radius: 20px; font-size: 0.8rem; border: 1px solid #00ff41;">
+                                Свободен
+                            </span>
+                        {% endif %}
+                    </div>
+                    <p style="color: #e0ff33; margin-bottom: 0.5rem;">{{ pc.specs }}</p>
+                    <p style="margin-bottom: 1rem;"><strong style="color: #00ff41; font-size: 1.1rem;">{{ pc.price_per_hour }} ₽/час</strong></p>
+                    
+                    {% if pc.active_bookings|length > 0 %}
+                    <div style="background: rgba(255,0,0,0.1); padding: 0.75rem; border-radius: 8px; margin-bottom: 1rem; border-left: 3px solid #ff0000;">
+                        <small style="color: #ff0000; display: block; margin-bottom: 0.5rem;">Ближайшие бронирования:</small>
+                        {% for booking in pc.active_bookings[:2] %}
+                        <small style="color: #888; display: block;">
+                            {{ booking.start_time.strftime('%d.%m %H:%M') }} - {{ booking.end_time.strftime('%H:%M') }}
+                        </small>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+                    
+                    <div class="pc-actions">
+                        {% if current_user.is_authenticated and club.owner_id == current_user.id %}
+                        <div class="pc-owner-actions">
+                            <a href="{{ url_for('club.edit_pc', pc_id=pc.id) }}" class="btn btn-outline-info btn-sm">
+                                Редактировать
+                            </a>
+                            <form method="POST" action="{{ url_for('club.delete_pc', pc_id=pc.id) }}" class="pc-delete-form">
+                                <button type="submit" class="btn btn-danger btn-sm" onclick="return confirm('Вы уверены, что хотите удалить ПК №{{ pc.number }}? Это действие нельзя отменить!')">
+                                    Удалить
+                                </button>
+                            </form>
+                        </div>
+                        {% endif %}
+                        
+                        {% if current_user.is_authenticated %}
+                            <a href="{{ url_for('club.book_pc', pc_id=pc.id) }}" class="btn btn-success btn-sm">
+                            {% if pc.active_bookings|length > 0 %}Забронировать другое время{% else %}Забронировать{% endif %}
+                        </a>
+                        {% else %}
+                            <a href="{{ url_for('auth.login') }}" class="btn btn-outline-success btn-sm">
+                            Войдите для бронирования
+                        </a>
+                    {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- ==================== РЕЙТИНГ И ОТЗЫВЫ ==================== -->
+    <div class="reviews-section">
+        <div class="rating-display">
+            <h2>
+                Рейтинг клуба: 
+                {% set ratings = club.ratings|map(attribute='value')|list %}
+                {% if ratings %}
+                    <span class="rating-value">{{ "%.1f"|format(ratings|sum / ratings|length) }}</span>/5 ★
+                    <small style="color:#aaa;">({{ ratings|length }} оценок)</small>
+                {% else %}
+                    <span style="color:#666;">ещё нет оценок</span>
+                {% endif %}
+            </h2>
+        </div>
+
+        {% if current_user.is_authenticated %}
+        <div class="card" style="margin-bottom: 2rem;">
+            <div class="card-body">
+                <h4 style="color:#00ffff; margin-bottom: 1.5rem;">Оцените этот клуб</h4>
+                <form method="POST" action="{{ url_for('club.leave_review', club_id=club.id) }}">
+                    <div class="stars">
+                        {% set user_rating = club.ratings|selectattr('user_id','equalto',current_user.id)|map(attribute='value')|first %}
+                        {% for i in range(1,6) %}
+                        <label>
+                            <input type="radio" name="rating" value="{{ i }}" required>
+                            <span style="color: {% if user_rating and user_rating >= i %}#00ff41{% else %}#444{% endif %};">
+                                {% if user_rating and user_rating >= i %}★{% else %}☆{% endif %}
+                            </span>
+                        </label>
+                        {% endfor %}
+                    </div>
+
+                    <textarea name="review_text" placeholder="Напишите ваш отзыв (по желанию)..." 
+                              class="form-control" rows="3"></textarea>
+                    <div style="text-align: center; margin-top: 1.5rem;">
+                        <button type="submit" class="btn btn-success btn-lg">
+                            Отправить отзыв
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+        {% endif %}
+
+        <h4 style="color:#00ffff; margin-top: 2rem; margin-bottom: 1.5rem;">Отзывы игроков ({{ club.reviews|length }})</h4>
+        {% for review in club.reviews|sort(attribute='created_at', reverse=true) %}
+        <div class="review-item">
+            <strong class="review-author">{{ review.user.username }}</strong>
+            <small class="review-date"> — {{ review.created_at.strftime('%d.%m.%Y в %H:%M') }}</small>
+            <div class="review-text">{{ review.text|filter_bad_words|nl2br|safe }}</div>
+        </div>
+        {% else %}
+        <p style="color:#666; font-style:italic; text-align:center; margin:40px 0;">
+            Пока никто не оставил отзыв. Стань первым!
+        </p>
+        {% endfor %}
+    </div>
+
+    <div style="text-align:center; margin:3rem 0;">
+        <a href="{{ url_for('club.clubs_list') }}" class="btn btn-outline-light btn-lg">
+            ← Вернуться к списку клубов
+        </a>
+    </div>
+</div>
+{% endblock %}

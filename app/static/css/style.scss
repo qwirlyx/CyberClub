@@ -1,0 +1,159 @@
+// === КИБЕРПАНК 2025 ===
+// Цвета
+$bg:          #0a0a14;
+$primary:     #00ff41;   // неоновый зелёный
+$accent:      #ff00ff;   // розовый неон
+$text:        #e0ff33;
+$glass:       rgba(20, 25, 40, 0.7);
+$card:        rgba(15, 20, 40, 0.8);
+
+// Шрифты
+@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;500;700&display=swap');
+
+* { margin:0; padding:0; box-sizing:border-box; }
+
+body {
+  background: $bg url('/static/img/bg.jpg') center/cover fixed;
+  color: $text;
+  font-family: 'Rajdhani', sans-serif;
+  min-height: 100vh;
+  overflow-x: hidden;
+  line-height: 1.6;
+}
+
+.container { max-width: 1480px; margin: 0 auto; padding: 0 20px; }
+
+// === ХЕДЕР ===
+.header {
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  z-index: 1000;
+  padding: 1.5rem 0;
+  backdrop-filter: blur(12px);
+  background: rgba(10,10,20,0.8);
+  border-bottom: 2px solid $primary;
+  box-shadow: 0 10px 30px rgba(0,255,65,0.2);
+  
+  .container { display: flex; justify-content: space-between; align-items: center; }
+  
+  .logo {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 2.8rem; font-weight: 900;
+    text-decoration: none; color: $primary;
+    text-shadow: 0 0 20px $primary;
+    span { color: $accent; text-shadow: 0 0 20px $accent; }
+  }
+}
+
+.nav a {
+  margin-left: 2rem;
+  padding: 12px 28px;
+  background: transparent;
+  border: 2px solid $primary;
+  color: $primary;
+  text-decoration: none;
+  border-radius: 8px;
+  font-weight: 700;
+  text-transform: uppercase;
+  transition: all 0.4s ease;
+  box-shadow: 0 0 20px rgba(0,255,65,0.3);
+  
+  &:hover, &.active {
+    background: $primary;
+    color: #000;
+    box-shadow: 0 0 40px $primary;
+    transform: translateY(-4px);
+  }
+}
+
+.username { margin-left: 1.5rem; color: $accent; font-weight: 600; }
+
+// === БУРГЕР ===
+.burger {
+  display: none;
+  cursor: pointer;
+  span { 
+    display: block; width: 34px; height: 4px; background: $primary; 
+    margin: 7px 0; border-radius: 2px;
+    box-shadow: 0 0 15px $primary;
+    transition: 0.4s;
+  }
+}
+
+// === ОСНОВНОЙ КОНТЕНТ ===
+main { padding-top: 120px; min-height: calc(100vh - 120px); }
+
+.hero {
+  text-align: center;
+  padding: 100px 20px;
+  background: $glass;
+  border-radius: 20px;
+  backdrop-filter: blur(15px);
+  border: 2px solid rgba(0,255,65,0.3);
+  box-shadow: 0 0 100px rgba(0,255,65,0.3);
+  max-width: 900px;
+  margin: 0 auto;
+  
+  h1 {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 6rem;
+    margin-bottom: 1rem;
+    text-shadow: 0 0 40px $primary;
+    span { color: $accent; }
+  }
+  p { font-size: 1.6rem; margin: 2rem 0; opacity: 0.9; }
+}
+
+// === КАРТОЧКИ ===
+.card {
+  background: $card;
+  border: 1px solid rgba(0,255,65,0.3);
+  border-radius: 15px;
+  overflow: hidden;
+  transition: all 0.4s;
+  backdrop-filter: blur(10px);
+  
+  &:hover {
+    transform: translateY(-15px);
+    box-shadow: 0 20px 50px rgba(0,255,65,0.4);
+    border-color: $primary;
+  }
+  
+  .card-body { padding: 2rem; }
+  h5 { color: $accent; }
+}
+
+// === ФОРМЫ ===
+.form-control {
+  background: rgba(0,0,0,0.5);
+  border: 2px solid $primary;
+  color: $text;
+  border-radius: 8px;
+  padding: 12px 16px;
+  &:focus { box-shadow: 0 0 20px $primary; outline: none; }
+}
+
+.btn-success {
+  background: $primary !important;
+  border: none !important;
+  color: #000 !important;
+  font-weight: bold;
+  &:hover { box-shadow: 0 0 40px $primary; transform: scale(1.05); }
+}
+
+// === ОТЗЫВЫ И ЗВЁЗДЫ ===
+.stars label {
+  font-size: 3rem; cursor: pointer; transition: 0.3s;
+  span { color: #444; }
+  input:checked ~ span, &:hover span { color: $primary !important; }
+}
+
+// === АДАПТИВ ===
+@media (max-width: 992px) {
+  .nav { display: none; position: absolute; top: 100%; left: 0; right: 0;
+         flex-direction: column; background: rgba(10,10,20,0.98);
+         padding: 2rem; gap: 1rem; }
+  .nav a { margin: 0.5rem 0; text-align: center; }
+  .burger { display: block; }
+  .hero h1 { font-size: 4rem; }
+}

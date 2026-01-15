@@ -1,0 +1,197 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container content-wrapper">
+    <div style="max-width: 800px; margin: 0 auto;">
+        <div class="card">
+            <div class="card-body">
+                <h2 class="page-title" style="border: none; margin-bottom: 2rem;">
+                    Бронирование ПК №{{ pc.number }}
+                </h2>
+                
+                <div class="card" style="background: rgba(0,255,65,0.1); border-color: #00ff41; margin-bottom: 2rem;">
+                    <div class="card-body">
+                        <h4 style="color: #00ff41; margin-bottom: 1rem;">Информация о ПК</h4>
+                        <p><strong>Клуб:</strong> {{ pc.club.name }}</p>
+                        <p><strong>Адрес:</strong> {{ pc.club.address }}</p>
+                        <p><strong>Характеристики:</strong> {{ pc.specs }}</p>
+                        <p><strong style="color: #00ff41; font-size: 1.2rem;">Цена:</strong> <span style="color: #e0ff33; font-size: 1.3rem;">{{ pc.price_per_hour }} ₽/час</span></p>
+                    </div>
+                </div>
+
+                <form method="POST" id="bookingForm">
+                    <div class="form-group">
+                        <label for="date">Дата бронирования</label>
+                        <input type="date" 
+                               name="date" 
+                               id="date" 
+                               class="form-control" 
+                               required>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label for="start_time">Время начала</label>
+                                <input type="time" 
+                                       name="start_time" 
+                                       id="start_time" 
+                                       class="form-control" 
+                                       required>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label for="end_time">Время окончания</label>
+                                <input type="time" 
+                                       name="end_time" 
+                                       id="end_time" 
+                                       class="form-control" 
+                                       required>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card" style="background: rgba(255,0,255,0.1); border-color: #ff00ff; margin: 1.5rem 0;">
+                        <div class="card-body">
+                            <h5 style="color: #ff00ff; margin-bottom: 1rem;">Расчет стоимости</h5>
+                            <p id="duration" style="font-size: 1.1rem; margin-bottom: 0.5rem;">
+                                <strong>Продолжительность:</strong> <span id="hours">0</span> ч <span id="minutes">0</span> мин
+                            </p>
+                            <p id="total" style="font-size: 1.3rem; color: #00ff41; font-weight: bold;">
+                                <strong>Итого:</strong> <span id="total-price">0</span> ₽
+                            </p>
+                        </div>
+                    </div>
+
+                    {% if existing_bookings %}
+                    <div class="card" style="background: rgba(255,0,0,0.1); border-color: #ff0000; margin: 1.5rem 0;">
+                        <div class="card-body">
+                            <h5 style="color: #ff0000; margin-bottom: 1rem;">Занятые времена</h5>
+                            <ul style="list-style: none; padding: 0;">
+                                {% for booking in existing_bookings %}
+                                <li style="padding: 0.5rem 0; border-bottom: 1px solid rgba(255,0,0,0.2);">
+                                    {{ booking.start_time.strftime('%d.%m.%Y %H:%M') }} - {{ booking.end_time.strftime('%H:%M') }}
+                                </li>
+                                {% endfor %}
+                            </ul>
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    <div style="display: flex; gap: 1rem; justify-content: center; margin-top: 2rem;">
+                        <button type="submit" class="btn btn-success btn-lg">
+                            🎮 Забронировать
+                        </button>
+                        <a href="{{ url_for('club.club_detail', club_id=pc.club_id) }}" class="btn btn-secondary btn-lg">
+                            Отмена
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const dateInput = document.getElementById('date');
+    const startTimeInput = document.getElementById('start_time');
+    const endTimeInput = document.getElementById('end_time');
+    const hoursSpan = document.getElementById('hours');
+    const minutesSpan = document.getElementById('minutes');
+    const totalPriceSpan = document.getElementById('total-price');
+    const pricePerHour = {{ pc.price_per_hour }};
+
+    // Установить минимальную дату на сегодня
+    const today = new Date();
+    const todayStr = today.toISOString().split('T')[0];
+    dateInput.setAttribute('min', todayStr);
+    
+    // Если выбранная дата - сегодня, установить минимальное время
+    dateInput.addEventListener('change', function() {
+        const selectedDate = new Date(this.value);
+        const isToday = selectedDate.toDateString() === today.toDateString();
+        if (isToday) {
+            const now = new Date();
+            const hours = String(now.getHours()).padStart(2, '0');
+            const minutes = String(now.getMinutes()).padStart(2, '0');
+            const minTime = `${hours}:${minutes}`;
+            startTimeInput.setAttribute('min', minTime);
+        } else {
+            startTimeInput.removeAttribute('min');
+        }
+    });
+
+    function calculatePrice() {
+        const date = dateInput.value;
+        const startTime = startTimeInput.value;
+        const endTime = endTimeInput.value;
+
+        if (!date || !startTime || !endTime) {
+            hoursSpan.textContent = '0';
+            minutesSpan.textContent = '0';
+            totalPriceSpan.textContent = '0';
+            return;
+        }
+
+        const start = new Date(date + 'T' + startTime);
+        const end = new Date(date + 'T' + endTime);
+
+        if (end <= start) {
+            hoursSpan.textContent = '0';
+            minutesSpan.textContent = '0';
+            totalPriceSpan.textContent = '0';
+            return;
+        }
+
+        const diffMs = end - start;
+        const diffHours = diffMs / (1000 * 60 * 60);
+        const hours = Math.floor(diffHours);
+        const minutes = Math.floor((diffHours - hours) * 60);
+
+        hoursSpan.textContent = hours;
+        minutesSpan.textContent = minutes;
+
+        // Расчет стоимости (округляем до часа в большую сторону)
+        const totalHours = Math.ceil(diffHours);
+        const totalPrice = totalHours * pricePerHour;
+        totalPriceSpan.textContent = totalPrice.toFixed(0);
+    }
+
+    dateInput.addEventListener('change', calculatePrice);
+    startTimeInput.addEventListener('change', calculatePrice);
+    endTimeInput.addEventListener('change', calculatePrice);
+
+    // Валидация формы
+    document.getElementById('bookingForm').addEventListener('submit', function(e) {
+        const date = dateInput.value;
+        const startTime = startTimeInput.value;
+        const endTime = endTimeInput.value;
+
+        if (!date || !startTime || !endTime) {
+            e.preventDefault();
+            alert('Пожалуйста, заполните все поля');
+            return;
+        }
+
+        const start = new Date(date + 'T' + startTime);
+        const end = new Date(date + 'T' + endTime);
+        const now = new Date();
+
+        if (start < now) {
+            e.preventDefault();
+            alert('Нельзя забронировать время в прошлом!');
+            return;
+        }
+
+        if (end <= start) {
+            e.preventDefault();
+            alert('Время окончания должно быть позже времени начала!');
+            return;
+        }
+    });
+});
+</script>
+{% endblock %}
+

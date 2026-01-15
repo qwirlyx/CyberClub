@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container content-wrapper">
+    <div style="max-width: 600px; margin: 0 auto;">
+        <div class="card">
+            <div class="card-body">
+                <h2 class="page-title" style="border: none; margin-bottom: 2rem;">Добавить ПК в «{{ club.name }}»</h2>
+                <form method="POST">
+                    <div class="form-group">
+                        <input type="number" name="number" placeholder="Номер ПК (например: 5)" required class="form-control">
+                    </div>
+                    <div class="form-group">
+                        <input type="text" name="specs" placeholder="Характеристики (RTX 4090 + i9-13900K)" required class="form-control">
+                    </div>
+                    <div class="form-group">
+                        <input type="number" step="10" name="price" placeholder="Цена за час (₽)" required class="form-control">
+                    </div>
+                    <div style="display: flex; gap: 1rem; justify-content: center; margin-top: 1.5rem;">
+                        <button type="submit" class="btn btn-success btn-lg">Добавить ПК</button>
+                        <a href="{{ url_for('club.club_detail', club_id=club.id) }}" class="btn btn-secondary">Назад</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

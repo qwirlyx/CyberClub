@@ -1,0 +1,269 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container content-wrapper">
+    <!-- Информация о пользователе и статистика -->
+    <div class="row" style="margin-bottom: 2rem;">
+        <div class="col-md-4">
+            <div class="card" style="border-color: #00ff41;">
+                <div class="card-body text-center">
+                    <h3 style="color: #00ff41; margin-bottom: 1rem;">👤 Профиль</h3>
+                    <p style="color: #e0ff33; font-size: 1.2rem; margin-bottom: 0.5rem;">
+                        <strong>{{ current_user.username }}</strong>
+                    </p>
+                    <p style="color: #888; font-size: 0.9rem; margin-bottom: 1rem;">
+                        {{ current_user.email }}
+                    </p>
+                    <p style="color: #888; font-size: 0.85rem; margin-bottom: 1rem;">
+                        Регистрация: {{ current_user.created_at.strftime('%d.%m.%Y') }}
+                    </p>
+                    <a href="{{ url_for('main.edit_profile') }}" class="btn btn-outline-success btn-sm">
+                        ✏️ Редактировать профиль
+                    </a>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-8">
+            <div class="row">
+                <div class="col-md-4">
+                    <div class="card" style="border-color: #00ffff; background: rgba(0,255,255,0.1);">
+                        <div class="card-body text-center">
+                            <h3 style="color: #00ffff; font-size: 2rem; margin-bottom: 0.5rem;">
+                                {{ completed_bookings|length + cancelled_bookings|length }}
+                            </h3>
+                            <p style="color: #e0ff33; margin: 0; font-size: 0.9rem;">Всего бронирований</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="card" style="border-color: #ff00ff; background: rgba(255,0,255,0.1);">
+                        <div class="card-body text-center">
+                            <h3 style="color: #ff00ff; font-size: 2rem; margin-bottom: 0.5rem;">
+                                {{ "%.0f"|format(total_spent) }}
+                            </h3>
+                            <p style="color: #e0ff33; margin: 0; font-size: 0.9rem;">Потрачено (₽)</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="card" style="border-color: #ffd700; background: rgba(255,215,0,0.1);">
+                        <div class="card-body text-center">
+                            <h3 style="color: #ffd700; font-size: 2rem; margin-bottom: 0.5rem;">
+                                {{ "%.1f"|format(total_hours) }}
+                            </h3>
+                            <p style="color: #e0ff33; margin: 0; font-size: 0.9rem;">Часов игры</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Любимые клубы -->
+    {% if favorite_clubs %}
+    <div class="card" style="margin-bottom: 2rem; border-color: #ff00ff;">
+        <div class="card-body">
+            <h3 style="color: #ff00ff; margin-bottom: 1.5rem;">Любимые клубы</h3>
+            <div class="row">
+                {% for fav in favorite_clubs %}
+                <div class="col-md-4 mb-3">
+                    <div class="card bg-dark text-white">
+                        <div class="card-body">
+                            <h5 style="color: #00ff41; margin-bottom: 0.5rem;">{{ fav.club.name }}</h5>
+                            <p style="color: #888; font-size: 0.9rem; margin-bottom: 1rem;">
+                                Бронирований: <strong style="color: #00ff41;">{{ fav.bookings_count }}</strong><br>
+                                Потрачено: <strong style="color: #ff00ff;">{{ fav.total_spent|round(0) }} ₽</strong>
+                            </p>
+                            <a href="{{ url_for('club.club_detail', club_id=fav.club.id) }}" class="btn btn-outline-success btn-sm">
+                                Перейти к клубу
+                            </a>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <h1 class="page-title" style="margin-bottom: 2rem;">Мои бронирования</h1>
+
+    <!-- Уведомления о приближающихся бронированиях -->
+    {% if soon_bookings %}
+    <div class="card" style="margin-bottom: 2rem; border-color: #ffd700; background: rgba(255,215,0,0.1);">
+        <div class="card-body">
+            <h3 style="color: #ffd700; margin-bottom: 1rem;">
+                Напоминание: приближающиеся бронирования
+            </h3>
+            {% for b in soon_bookings %}
+            <div style="background: rgba(255,215,0,0.2); padding: 1rem; border-radius: 8px; margin-bottom: 0.5rem; border-left: 4px solid #ffd700;">
+                <strong style="color: #ffd700;">{{ b.club.name }} → ПК №{{ b.pc.number }}</strong><br>
+                <span style="color: #e0ff33;">
+                    Начало через: {{ ((b.start_time - now).total_seconds() / 3600)|round(1) }} ч
+                </span><br>
+                <small style="color: #888;">
+                    {{ b.start_time.strftime('%d.%m.%Y %H:%M') }} — {{ b.end_time.strftime('%H:%M') }}
+                </small>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    {% if current_user.role == 'club_owner' and clubs %}
+    <div class="card" style="margin-bottom: 2rem;">
+        <div class="card-body">
+            <h3 style="margin-bottom: 1.5rem;">Мои клубы</h3>
+            <div style="display: flex; flex-wrap: wrap; gap: 1rem;">
+                {% for club in clubs %}
+                    <a href="{{ url_for('club.club_detail', club_id=club.id) }}" class="btn btn-outline-info">{{ club.name }}</a>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Предстоящие бронирования -->
+    {% if upcoming_bookings %}
+    <div class="card" style="margin-bottom: 2rem; border-color: #00ff41;">
+        <div class="card-body">
+            <h3 style="color: #00ff41; margin-bottom: 1.5rem;">
+                📅 Предстоящие бронирования ({{ upcoming_bookings|length }})
+            </h3>
+            {% for b in upcoming_bookings %}
+            <div class="card bg-dark text-white mb-3" style="border-left: 4px solid #00ff41;">
+                <div class="card-body">
+                    <div style="display: flex; justify-content: space-between; align-items: start; flex-wrap: wrap; gap: 1rem;">
+                        <div style="flex: 1;">
+                            <strong style="color: #00ff41; font-size: 1.1rem;">{{ b.club.name }} → ПК №{{ b.pc.number }}</strong><br>
+                            <span style="color: #e0ff33;">{{ b.start_time.strftime('%d.%m.%Y %H:%M') }} — {{ b.end_time.strftime('%H:%M') }}</span><br>
+                            <span style="color: #888;">Продолжительность: {{ b.get_duration_hours()|round(1) }} ч</span><br>
+                            <span style="color: #888;">Стоимость: {{ b.get_total_price()|round(0) }} ₽</span>
+                        </div>
+                        <div style="display: flex; gap: 0.5rem; flex-direction: column;">
+                            {% if b.can_cancel() %}
+                            <form method="POST" action="{{ url_for('main.cancel_booking', booking_id=b.id) }}" style="margin: 0;">
+                                <button type="submit" class="btn btn-danger btn-sm" onclick="return confirm('Вы уверены, что хотите отменить это бронирование?')">
+                                    Отменить
+                                </button>
+                            </form>
+                            {% else %}
+                            <span style="color: #888; font-size: 0.85rem;">Отмена недоступна<br>(менее 1 часа до начала)</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Активные бронирования (сейчас идет) -->
+    {% if active_bookings %}
+    <div class="card" style="margin-bottom: 2rem; border-color: #00ffff;">
+        <div class="card-body">
+            <h3 style="color: #00ffff; margin-bottom: 1.5rem;">
+                🎮 Активные бронирования ({{ active_bookings|length }})
+            </h3>
+            {% for b in active_bookings %}
+            <div class="card bg-dark text-white mb-3" style="border-left: 4px solid #00ffff;">
+                <div class="card-body">
+                    <strong style="color: #00ffff; font-size: 1.1rem;">{{ b.club.name }} → ПК №{{ b.pc.number }}</strong><br>
+                    <span style="color: #e0ff33;">{{ b.start_time.strftime('%d.%m.%Y %H:%M') }} — {{ b.end_time.strftime('%H:%M') }}</span><br>
+                    <span style="color: #888;">Осталось: {{ ((b.end_time - now).total_seconds() / 3600)|round(1) }} ч</span>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Завершенные бронирования -->
+    {% if completed_bookings %}
+    <div class="card" style="margin-bottom: 2rem;">
+        <div class="card-body">
+            <h3 style="margin-bottom: 1.5rem;">
+                Завершенные бронирования ({{ completed_bookings|length }})
+            </h3>
+            <div style="max-height: 400px; overflow-y: auto;">
+                {% for b in completed_bookings[:10] %}
+                <div class="card bg-dark text-white mb-2" style="opacity: 0.8;">
+                    <div class="card-body" style="padding: 1rem;">
+                        <strong>{{ b.club.name }} → ПК №{{ b.pc.number }}</strong><br>
+                        <small style="color: #888;">
+                            {{ b.start_time.strftime('%d.%m.%Y %H:%M') }} — {{ b.end_time.strftime('%H:%M') }}
+                        </small>
+                    </div>
+                </div>
+                {% endfor %}
+                {% if completed_bookings|length > 10 %}
+                <p style="text-align: center; color: #888; margin-top: 1rem;">
+                    Показано 10 из {{ completed_bookings|length }} завершенных бронирований
+                </p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Отмененные бронирования -->
+    {% if cancelled_bookings %}
+    <div class="card" style="margin-bottom: 2rem; border-color: #ff0000;">
+        <div class="card-body">
+            <h3 style="color: #ff0000; margin-bottom: 1.5rem;">
+                Отмененные бронирования ({{ cancelled_bookings|length }})
+            </h3>
+            <div style="max-height: 300px; overflow-y: auto;">
+                {% for b in cancelled_bookings[:5] %}
+                <div class="card bg-dark text-white mb-2" style="opacity: 0.6; border-left: 3px solid #ff0000;">
+                    <div class="card-body" style="padding: 1rem;">
+                        <strong style="text-decoration: line-through;">{{ b.club.name }} → ПК №{{ b.pc.number }}</strong><br>
+                        <small style="color: #888;">
+                            {{ b.start_time.strftime('%d.%m.%Y %H:%M') }} — {{ b.end_time.strftime('%H:%M') }}
+                            {% if b.cancelled_at %}
+                            <br>Отменено: {{ b.cancelled_at.strftime('%d.%m.%Y %H:%M') }}
+                            {% endif %}
+                        </small>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Если нет бронирований -->
+    {% if not upcoming_bookings and not active_bookings and not completed_bookings and not cancelled_bookings %}
+    <div class="card" style="margin-bottom: 2rem;">
+        <div class="card-body text-center" style="padding: 3rem;">
+            <p style="font-size: 1.2rem; color: #888; margin-bottom: 2rem;">
+                У вас пока нет бронирований
+            </p>
+            <a href="{{ url_for('club.clubs_list') }}" class="btn btn-success btn-lg">
+                Найти клуб и забронировать
+            </a>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Быстрые действия -->
+    <div class="card" style="margin-top: 2rem;">
+        <div class="card-body">
+            <h3 style="margin-bottom: 1.5rem;">Быстрые действия</h3>
+            <div style="display: flex; gap: 1rem; flex-wrap: wrap; justify-content: center;">
+                <a href="{{ url_for('club.clubs_list') }}" class="btn btn-success">
+                    Найти клуб
+                </a>
+                <a href="{{ url_for('main.edit_profile') }}" class="btn btn-outline-info">
+                    ✏️ Редактировать профиль
+                </a>
+                {% if current_user.role == 'club_owner' %}
+                <a href="{{ url_for('main.owner_dashboard') }}" class="btn btn-outline-success">
+                    Панель управления
+                </a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

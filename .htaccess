@@ -1,0 +1,27 @@
+# Настройка для Flask приложения на Apache
+RewriteEngine On
+
+# Редирект на HTTPS (если есть SSL)
+# RewriteCond %{HTTPS} off
+# RewriteRule ^(.*)$ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+
+# Проксирование запросов на Gunicorn
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^(.*)$ http://127.0.0.1:8000/$1 [P,L]
+
+# Настройка для статических файлов
+<IfModule mod_expires.c>
+    ExpiresActive On
+    ExpiresByType image/jpeg "access plus 1 year"
+    ExpiresByType image/png "access plus 1 year"
+    ExpiresByType image/gif "access plus 1 year"
+    ExpiresByType text/css "access plus 1 month"
+    ExpiresByType application/javascript "access plus 1 month"
+</IfModule>
+
+# Защита файлов
+<FilesMatch "\.(env|py|pyc|pyo|log)$">
+    Order allow,deny
+    Deny from all
+</FilesMatch>

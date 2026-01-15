@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CyberClub Booking</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+
+<header class="header">
+    <div class="container">
+        <a href="/" class="logo">CYBER<span>CLUB</span></a>
+        <nav class="nav">
+            {% if current_user.is_authenticated %}
+                {% if current_user.role == 'player' %}
+                    {# Для игроков всегда показываем все кнопки #}
+                    <a href="{{ url_for('club.clubs_list') }}">Клубы</a>
+                    <a href="{{ url_for('main.profile') }}">Профиль</a>
+                {% elif current_user.role == 'club_owner' %}
+                    {# Для владельцев: кнопка "Клубы" всегда доступна для бронирования #}
+                    <a href="{{ url_for('club.clubs_list') }}">Клубы</a>
+                    {% if has_active_subscription %}
+                        <a href="{{ url_for('main.owner_dashboard') }}">Панель управления</a>
+                    {% endif %}
+                    <a href="{{ url_for('main.subscriptions') }}">Подписки</a>
+                    <a href="{{ url_for('main.profile') }}">Профиль</a>
+                {% endif %}
+                <span class="username">{{ current_user.username }}</span>
+                <a href="{{ url_for('auth.logout') }}">Выйти</a>
+            {% else %}
+                <a href="{{ url_for('auth.login') }}">Войти</a>
+                <a href="{{ url_for('auth.register') }}">Регистрация</a>
+            {% endif %}
+        </nav>
+        <div class="burger" onclick="document.querySelector('.nav').classList.toggle('active')">
+            <span></span><span></span><span></span>
+        </div>
+    </div>
+</header>
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}
+    <div class="flash-messages">
+      {% for category, msg in messages %}
+        <div class="flash-message {{ 'error' if category == 'error' else '' }}">
+          {{ msg }}
+        </div>
+      {% endfor %}
+    </div>
+  {% endif %}
+{% endwith %}
+
+<main>
+    {% block content %}{% endblock %}
+</main>
+
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+<script>
+  // Простой бургер
+  document.querySelector('.burger').addEventListener('click', () => {
+    document.querySelector('.nav').classList.toggle('active');
+  });
+</script>
+</body>
+</html>
